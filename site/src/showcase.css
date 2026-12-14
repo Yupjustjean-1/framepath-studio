@@ -743,17 +743,36 @@ body:has(.access[open]) {
   gap: 10px;
 }
 .fp .amounts {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: 7px;
 }
-.fp .amounts button {
+.fp .amounts > * {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1 0 22%;
+  color: inherit;
+  text-decoration: none;
   border: 1px solid #ffffff40;
   border-radius: 10px;
   padding: 11px 1px;
   min-height: 44px;
   font-size: 15px;
   font-weight: 650;
+  background: #ffffff05;
+}
+.fp .amounts > :nth-last-child(-n + 5) {
+  flex-basis: 17%;
+}
+@media (max-width: 400px) {
+  .fp .amounts > :nth-child(n) {
+    flex-basis: 29%;
+  }
+  .fp .amounts > :nth-child(n + 10) {
+    flex-basis: 21%;
+  }
 }
 .fp .amounts button[aria-pressed='true'] {
   border-color: var(--acid);
@@ -783,7 +802,7 @@ body:has(.access[open]) {
   margin: 0 0 15px;
 }
 
-.fp .amounts button:hover {
+.fp .amounts > *:hover {
   border-color: var(--acid);
 }
 .fp .choice form button:disabled {
@@ -795,7 +814,7 @@ body:has(.access[open]) {
   background: #ffffff12;
 }
 @media (max-width: 360px) {
-  .fp .amounts button {
+  .fp .amounts > * {
     font-size: 13px;
   }
   .fp .choice form .lime {
@@ -804,16 +823,11 @@ body:has(.access[open]) {
   }
 }
 
-.fp .free-option {
-  margin-top: 2px;
-  min-height: 48px;
-  font-weight: 650;
+.fp .amounts .free-option {
+  color: var(--acid);
 }
 .fp .inside > p + .free-option {
   margin-top: 18px;
-}
-.fp .choice .amounts button {
-  background: #ffffff05;
 }
 .fp .choice .amounts button[aria-pressed='true'] {
   background: var(--acid);
@@ -832,7 +846,7 @@ body:has(.access[open]) {
   .fp .access:has(.free-option) h2 {
     font-size: 30px;
   }
-  .fp .amounts button {
+  .fp .amounts > * {
     padding-block: 7px;
   }
   .fp .choice form {

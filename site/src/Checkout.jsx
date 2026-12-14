@@ -96,6 +96,9 @@ export function Support({ token }) {
               {dollars(n * 100)}
             </button>
           ))}
+          <a className="free-option" href={download}>
+            Free
+          </a>
         </div>
         <small>One-time payment in USD. Review the total before paying.</small>
         <button disabled={busy || !valid} className="lime">

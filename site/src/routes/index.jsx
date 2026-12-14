@@ -324,12 +324,14 @@ function Access({ dialog }) {
             {checkout ? (
               <Support token={token} />
             ) : (
-              <p>
-                Paid checkout is temporarily unavailable. You can still download the complete Mac source ZIP
-                for free.
-              </p>
+              <>
+                <p>
+                  Paid checkout is temporarily unavailable. You can still download the complete Mac source ZIP
+                  for free.
+                </p>
+                <FreeOption />
+              </>
             )}
-            <FreeOption />
           </>
         )}
         {notice && (
