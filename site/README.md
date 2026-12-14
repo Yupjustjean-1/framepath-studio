@@ -4,6 +4,13 @@ These files are the custom source for the [Framepath site](https://framepath-stu
 
 To use this template, start a new Base44 TanStack Start app, add both entity schemas, then copy the custom files into their matching paths. Review the root document against the current Base44 template. Replace the GitHub download URL, setup URL and example media with your own before publishing a fork. Keep the platform's standard server middleware in place.
 
-Use the Base44 Data dashboard to create one SupportSettings record with a label and an optional public HTTPS checkout link in donation_url. Use a public hosted payment page and keep API keys out of this setting. With no link, visitors can request a donation link for manual follow-up. The site does not send emails, verify payments or restrict the ZIP to donors.
+## Pay what you want
 
-StudioAccess records contain the visitor's name, email and request status. Only admins can manage either table directly. The registration action accepts public submissions, and a random receipt permits its holder to request support information for that registration. No customer records are included here.
+Use Base44 Payments powered by Wix on the sales app. Set up a USD merchant account, add your customer support information and business policies, and test checkout and the /thank-you return in a private preview before enabling live payments. Use one admin-only SupportSettings record. Its checkout_enabled flag controls the price picker and server checkout creation. Leave it off on the public app until the payment dashboard confirms live payments. No payment credentials belong in this table.
+
+The ZIP remains free. Buyers can also pay one of twelve one-time prices in USD. The server validates the price against src/lib/prices.js, creates the hosted checkout with the Base44 SDK and checks the returned order against the purchase record before displaying confirmation. No card data is stored by this app. A lost browser session or missing confirmation never prompts an automatic second charge. Use Base44 Payments to reconcile transactions.
+
+StudioAccess holds the supplied name, email and a hashed registration receipt. Only admins have direct access. The site does not enroll visitors in a mailing list. No visitor data is included here.
+
+Run `node --test src/lib/checkout.test.mjs` from the app root with the site dependencies installed to test the payment checks against a mock provider.
+

@@ -5,9 +5,6 @@ import { useEffect, useState, useRef } from 'react'
 import {
   ArrowRight,
   ArrowUpRight,
-  Download,
-  Heart,
-  Check,
   Pause,
   Play,
   Plus,
@@ -19,7 +16,8 @@ import {
   ChevronRight,
   LoaderCircle,
 } from 'lucide-react'
-import { claimAccess, askToSupport } from '@/lib/server-fns'
+import { claimAccess } from '@/lib/server-fns'
+import { Support, DownloadLinks, Receipt } from '../Checkout'
 import '../showcase.css'
 
 export const Route = createFileRoute('/')({ component: Page })
@@ -61,8 +59,6 @@ const films = [
     wire: 'https://media.base44.com/images/public/6b1fe6a6da3143c1916e5a81/f8b568f0be59e264fb53e857132c6cb5_tide-block.jpg',
   },
 ]
-const download = 'https://github.com/Yupjustjean-1/framepath-studio/archive/refs/heads/main.zip'
-const guide = 'https://github.com/Yupjustjean-1/framepath-studio#install'
 const workflowImages = [
   'https://media.base44.com/images/public/6b1fe6a6da3143c1916e5a81/dd3595b44b1814d3476c0e497fc7788a_stage.jpg',
   'https://media.base44.com/images/public/6b1fe6a6da3143c1916e5a81/a7757509a7ed407f0abaaf3dc85f7b58_handset.jpg',
@@ -88,7 +84,7 @@ const points = [
 const faq = [
   [
     'What do I get?',
-    'The Framepath Studio source code, build scripts and setup guide for an Apple silicon Mac. You get the same features whether you donate or download for free.',
+    'The Framepath Studio source code, build scripts and setup guide for an Apple silicon Mac. You get the same features whether you pay or download for free.',
   ],
   [
     'What do I need to run it?',
@@ -238,12 +234,10 @@ function Viewer() {
   )
 }
 function Access({ dialog }) {
-  const [supportUrl, setSupportUrl] = useState('')
+  const [checkout, allow] = useState(false)
   const [token, setToken] = useState(''),
-    [notice, setNotice] = useState(''),
-    [done, setDone] = useState(false)
-  const register = useServerFn(claimAccess),
-    support = useServerFn(askToSupport)
+    [notice, setNotice] = useState('')
+  const register = useServerFn(claimAccess)
   const next = useRef(null)
   useEffect(() => {
     if (token) next.current?.focus()
@@ -251,21 +245,11 @@ function Access({ dialog }) {
   const signup = useMutation({
     mutationFn: (data) => register({ data }),
     onSuccess: (r) => {
-      setSupportUrl(r.supportUrl || '')
+      allow(r.checkout)
       setToken(r.token)
       setNotice('')
     },
     onError: () => setNotice('We couldn’t save your details. Check your connection and try again.'),
-  })
-  const request = useMutation({
-    mutationFn: () => support({ data: { token } }),
-    onSuccess: (r) => {
-      if (r.ok) {
-        setDone(true)
-        setNotice('')
-      } else setNotice('Please refresh and try again.')
-    },
-    onError: () => setNotice('We couldn’t save your request. Try again or download free.'),
   })
   function submit(e) {
     e.preventDefault()
@@ -296,8 +280,8 @@ function Access({ dialog }) {
           <>
             <h2 id="access-title">Get Framepath.</h2>
             <p>
-              Enter your details to unlock the Mac source download. On the next screen, choose free access or
-              an optional donation.
+              Enter your details to unlock the Mac source download. You can always download the complete
+              software for free.
             </p>
             <form onSubmit={submit}>
               <label>
@@ -317,7 +301,7 @@ function Access({ dialog }) {
               </label>
               <input name="website" autoComplete="off" hidden tabIndex={-1} aria-hidden="true" />
               <small>
-                We store your name and email for download access and support requests. This doesn’t sign you
+                We store your name and email for download access and optional checkout. This doesn’t sign you
                 up for marketing.
               </small>
               <button disabled={signup.isPending} className="lime">
@@ -338,42 +322,16 @@ function Access({ dialog }) {
         ) : (
           <>
             <h2 id="access-title" ref={next} tabIndex={-1}>
-              Choose your way.
+              {checkout ? 'Choose your way.' : 'Get the source.'}
             </h2>
-            <p>Both options include the same Framepath Studio source for Apple silicon Macs.</p>
-            <section className="choice">
-              <h3>
-                <Heart size={19} />
-                Support the project
-              </h3>
-              {supportUrl ? (
-                <>
-                  <p>Choose your amount in a new tab. Your download stays available here.</p>
-                  <a className="lime" href={supportUrl} target="_blank" rel="noreferrer">
-                    Donate <ArrowUpRight size={17} />
-                  </a>
-                </>
-              ) : done ? (
-                <p role="status">
-                  <Check size={16} /> Request saved. You can download below. No payment has been taken.
-                </p>
-              ) : (
-                <>
-                  <p>Ask the team to email you a donation link. You can download immediately.</p>
-                  <button className="lime" onClick={() => request.mutate()} disabled={request.isPending}>
-                    {request.isPending ? 'Saving…' : 'Request a donation link'}
-                    <Heart size={16} />
-                  </button>
-                </>
-              )}
-            </section>
-            <a href={download} className="free">
-              <Download size={18} />
-              Download free · ZIP
-            </a>
-            <a className="guide" href={guide} target="_blank" rel="noreferrer">
-              Read the Mac setup guide <ArrowUpRight size={15} />
-            </a>
+            {checkout ? (
+              <Support token={token} />
+            ) : (
+              <p>
+                Pay-what-you-want checkout isn’t available yet. Download the complete Mac source ZIP for free.
+              </p>
+            )}
+            <DownloadLinks />
           </>
         )}
         {notice && (
@@ -387,6 +345,11 @@ function Access({ dialog }) {
 }
 function Page() {
   const dialog = useRef(null)
+  const [canceled, setCanceled] = useState(false)
+  useEffect(() => {
+    setCanceled(new URLSearchParams(window.location.search).get('checkout') === 'canceled')
+  }, [])
+  if (canceled) return <Receipt cancel />
   function open() {
     dialog.current.showModal()
   }
@@ -476,7 +439,7 @@ function Page() {
         <button className="lime" onClick={open}>
           Get Framepath free <ArrowRight size={18} />
         </button>
-        <p>Apple silicon Mac · Terminal setup · Optional donations</p>
+        <p>Apple silicon Mac · Terminal setup · Free download</p>
       </section>
       <footer>
         <Mark />

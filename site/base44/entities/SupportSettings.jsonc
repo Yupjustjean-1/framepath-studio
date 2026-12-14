@@ -6,10 +6,10 @@
       "type": "string",
       "maxLength": 80
     },
-    "donation_url": {
-      "type": "string",
-      "maxLength": 1800,
-      "description": "Optional public HTTPS payment link. Leave empty to collect link requests."
+    "checkout_enabled": {
+      "type": "boolean",
+      "default": false,
+      "description": "Offer Base44 checkout only after the correct provider, USD currency and business terms have been verified."
     }
   },
   "required": [

@@ -751,3 +751,71 @@ body:has(.access[open]) {
     margin-bottom: 20px;
   }
 }
+.fp .choice form {
+  margin-top: 16px;
+  gap: 10px;
+}
+.fp .amounts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+}
+.fp .amounts button {
+  border: 1px solid #ffffff40;
+  border-radius: 10px;
+  padding: 11px 1px;
+  min-height: 44px;
+  font-size: 15px;
+  font-weight: 650;
+}
+.fp .amounts button[aria-pressed='true'] {
+  border-color: var(--acid);
+  background: var(--acid);
+  color: #0d100e;
+}
+.fp .choice form .lime {
+  margin-top: 3px;
+  font-size: 14px;
+}
+.fp .choice [role='alert'] {
+  color: #ffb9a7;
+}
+.fp.return {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 32px 0;
+}
+.fp.return .inside > p[role='status'] {
+  margin-bottom: 24px;
+}
+.fp.return .access {
+  max-height: none;
+}
+.fp.return .inside button.guide {
+  margin: 0 0 15px;
+}
+
+.fp .amounts button:hover {
+  border-color: var(--acid);
+}
+.fp .choice form button:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+.fp .choice form button.lime:disabled {
+  color: var(--soft);
+  background: #ffffff12;
+}
+@media (max-width: 360px) {
+  .fp .amounts button {
+    font-size: 13px;
+  }
+  .fp .choice {
+    padding: 12px;
+  }
+  .fp .choice form .lime {
+    font-size: 13px;
+    padding-inline: 8px;
+  }
+}
