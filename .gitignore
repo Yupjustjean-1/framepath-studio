@@ -1,0 +1,13 @@
+.tools/
+research/
+node_modules/
+dist/
+.local/
+.env*
+.DS_Store
+test-output/
+Framepath.app/
+output/
+tmp/
+
+web/src/lib/demo.server.js
