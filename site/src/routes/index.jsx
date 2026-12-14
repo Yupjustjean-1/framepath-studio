@@ -17,7 +17,7 @@ import {
   LoaderCircle,
 } from 'lucide-react'
 import { claimAccess } from '@/lib/server-fns'
-import { Support, DownloadLinks, Receipt } from '../Checkout'
+import { Support, FreeOption, Receipt } from '../Checkout'
 import '../showcase.css'
 
 export const Route = createFileRoute('/')({ component: Page })
@@ -279,10 +279,7 @@ function Access({ dialog }) {
         {!token ? (
           <>
             <h2 id="access-title">Get Framepath.</h2>
-            <p>
-              Enter your details to unlock the Mac source download. You can always download the complete
-              software for free.
-            </p>
+            <p>Enter your name and email, then choose a price or get Framepath for free.</p>
             <form onSubmit={submit}>
               <label>
                 Name
@@ -322,16 +319,17 @@ function Access({ dialog }) {
         ) : (
           <>
             <h2 id="access-title" ref={next} tabIndex={-1}>
-              {checkout ? 'Choose your way.' : 'Get the source.'}
+              {checkout ? 'Choose your price.' : 'Get the source.'}
             </h2>
             {checkout ? (
               <Support token={token} />
             ) : (
               <p>
-                Pay-what-you-want checkout isn’t available yet. Download the complete Mac source ZIP for free.
+                Paid checkout is temporarily unavailable. You can still download the complete Mac source ZIP
+                for free.
               </p>
             )}
-            <DownloadLinks />
+            <FreeOption />
           </>
         )}
         {notice && (

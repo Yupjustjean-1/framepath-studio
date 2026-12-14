@@ -9,7 +9,6 @@ export const startInput = z
       .number()
       .int()
       .refine((cents) => prices.includes(cents / 100)),
-    attempt: z.string().uuid(),
   })
   .strict()
 
@@ -30,7 +29,7 @@ export async function enabled(store) {
 }
 
 export async function start(store, raw) {
-  const { token, cents, attempt } = startInput.parse(raw)
+  const { token, cents } = startInput.parse(raw)
   if (!(await enabled(store))) return null
   const receipt_hash = await receiptHash(token)
   const rows = await store.entities.StudioAccess.filter({ receipt_hash }, { limit: 1 })
@@ -44,7 +43,7 @@ export async function start(store, raw) {
     buyer: { email: row.email },
     success_path: '/thank-you',
     cancel_path: '/?checkout=canceled',
-    idempotency_key: binding + '-' + attempt + '-' + cents,
+    // Wix redirects do not support SDK idempotency keys. The buyer confirms once on the hosted page.
     metadata: { product: 'framepath-studio', binding },
   })
   const url = new URL(checkout.redirect_url)

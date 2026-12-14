@@ -1,7 +1,7 @@
 import { prices } from './lib/prices'
 import { useState, useRef, useEffect } from 'react'
 import { useServerFn } from '@tanstack/react-start'
-import { ArrowUpRight, Heart, Check, Download } from 'lucide-react'
+import { ArrowUpRight, Check, Download } from 'lucide-react'
 import { openCheckout, readReceipt } from './lib/server-fns'
 
 const memory = 'framepath-order'
@@ -15,12 +15,21 @@ const dollars = (cents) =>
     minimumFractionDigits: 0,
   })
 
-export function DownloadLinks() {
+export function FreeOption() {
+  return (
+    <a className="free free-option" href={download}>
+      <Download aria-hidden="true" size={18} />
+      Free
+    </a>
+  )
+}
+
+export function DownloadLinks({ paid = false }) {
   return (
     <>
       <a href={download} className="free">
         <Download size={18} />
-        Download free · ZIP
+        {paid ? 'Download Framepath · ZIP' : 'Download free · ZIP'}
       </a>
       <a className="guide" href={guide} target="_blank" rel="noreferrer">
         Read the Mac setup guide <ArrowUpRight size={15} />
@@ -35,7 +44,6 @@ export function Support({ token }) {
   const [busy, setBusy] = useState(false)
   const [error, warn] = useState('')
   const sending = useRef(false)
-  const attempt = useRef('')
   const cents = amount * 100
   const valid = prices.includes(amount)
   useEffect(() => {
@@ -53,8 +61,7 @@ export function Support({ token }) {
     setBusy(true)
     warn('')
     try {
-      attempt.current ||= crypto.randomUUID()
-      const result = await create({ data: { cents, token, attempt: attempt.current } })
+      const result = await create({ data: { cents, token } })
       if (!result?.url) throw new Error()
       sessionStorage.setItem(memory, JSON.stringify({ token, cents, checkoutId: result.checkoutId }))
       window.location.assign(result.url)
@@ -66,11 +73,13 @@ export function Support({ token }) {
   }
   return (
     <section className="choice">
-      <h3>
-        <Heart size={19} />
-        What’s it worth to you?
-      </h3>
-      <p>Choose a one-time price in USD for the Mac source ZIP. The free version has the same files.</p>
+      <p>
+        Pay what Framepath is worth to you. Every option includes the same Mac source ZIP and{' '}
+        <a href={guide} target="_blank" rel="noreferrer">
+          setup guide
+        </a>
+        .
+      </p>
       <form onSubmit={pay}>
         <div className="amounts" role="group" aria-label="Choose price in US dollars">
           {prices.map((n) => (
@@ -88,16 +97,13 @@ export function Support({ token }) {
             </button>
           ))}
         </div>
-        <small>
-          No subscription. Review the total at Base44 Payments before paying. Download immediately after
-          checkout.
-        </small>
+        <small>One-time payment in USD. Review the total before paying.</small>
         <button disabled={busy || !valid} className="lime">
           {busy
             ? 'Opening checkout…'
             : valid
               ? 'Continue to checkout · ' + dollars(cents)
-              : 'Choose a price above'}
+              : 'Select an amount'}
           <ArrowUpRight size={16} />
         </button>
         {error && <p role="alert">{error}</p>}
@@ -177,7 +183,7 @@ export function Receipt({ cancel = false }) {
               Check again
             </button>
           )}
-          <DownloadLinks />
+          <DownloadLinks paid={state === 'paid'} />
           <a href="/" className="guide">
             Back to Framepath
           </a>
