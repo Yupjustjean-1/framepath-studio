@@ -11,4 +11,3 @@ if [[ -z "${1:-}" && -s .local/storage ]];then folder="$(cat .local/storage)";fi
 mkdir -p "$folder"
 echo "Installing Framepath Studio. Your studio folder is $folder"
 zsh scripts/restore.sh "$folder"
-

@@ -1,5 +1,7 @@
 # Framepath Studio
 
+[See the interactive demo](https://framepath-studio-916e5a81.base44.app) · [Sales page source](site/README.md)
+
 Plan a camera move in 3D, make a reference clip, and edit the result on a timeline. Framepath runs a local server on your Mac and opens in Chrome. This is the **0.1.0 Mac source preview**.
 
 ## Install
@@ -32,4 +34,3 @@ Install dependencies only from sources you trust. Keep the local editor private.
 ## Development
 
 Use `npm run dev` for the development server after installing the tools. Use `npm test` to run the suite. The video build scripts fetch third-party projects under their own licenses. Review `scripts/codecs.sh` and `scripts/whisper.sh` before building or redistributing compiled tools.
-
