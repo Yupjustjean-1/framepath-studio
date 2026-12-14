@@ -1,3 +1,4 @@
+import { reviewWindow } from '../shared/review'
 import { Go, goUrl } from './Go'
 import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -105,6 +106,8 @@ function Top() {
 }
 function Director() {
   const [assistant, chooseAssistant] = useState('ChatGPT')
+  const [astra, setAstra] = useState({ ready: false, audio: false })
+  const [listening, listen] = useState('')
   const [includeFrame, attachFrame] = useState(false)
   const s = useStudio(),
     [native, setNative] = useState(false),
@@ -112,6 +115,8 @@ function Director() {
     [sending, send] = useState(false),
     [chat, add] = useState<any[]>([]),
     [auth, login] = useState('Checking…')
+  const source = s.item ?? s.snap.assets.find((a) => a.id === s.cut?.asset)
+  const excerpt = reviewWindow(source, s.cut, s.t)
   const stage = s.mode === 'Stage',
     list = useRef<HTMLDivElement>(null),
     ctrl = useRef<AbortController | null>(null)
@@ -120,9 +125,15 @@ function Director() {
       .then((g) => setNative(!!g.nativeDirector))
       .catch(() => setNative(false))
     api('auth')
-      .then((a) => login(a.label))
+      .then((a) => {
+        login(a.label)
+        setAstra({ ready: a.model === 'gpt-6.3-astra', audio: !!a.audio })
+      })
       .catch(() => login('Connect AI'))
   }, [s.modal])
+  useEffect(() => {
+    listen('')
+  }, [source?.id, s.sel, s.mode, assistant, s.snap.id])
   useEffect(() => {
     add([])
     attachFrame(false)
@@ -203,6 +214,7 @@ function Director() {
         'Make a targeted revision at the specified time. Keep all other elements, framing and timing unchanged. If unclear ask for the exact element. ' +
         prompt
     send(true)
+    listen('')
     write('')
     s.play(false)
     s.setStagePlay(false)
@@ -219,6 +231,7 @@ function Director() {
           media: s.media,
           at: stage ? s.st : s.t,
           actor: s.actor,
+          listen: !stage && astra.audio && listening && listening === source?.id ? listening : undefined,
           includeFrame: includeFrame && (stage || duration(s.p) > 0),
           chat: chat.slice(-6),
         },
@@ -232,7 +245,14 @@ function Director() {
         s.switchMode('Generate')
       }
       if (result.export) s.setModal('export')
-      add((old) => [...old, { from: 'Director', text: result.message, rev: result.snapshot?.rev }])
+      add((old) => [
+        ...old,
+        {
+          from: result.model === 'gpt-6.3-astra' ? 'Director · Astra 6.3' : 'Director',
+          text: result.message,
+          rev: result.snapshot?.rev,
+        },
+      ])
     } catch (e: any) {
       add((old) => [
         ...old,
@@ -330,6 +350,31 @@ function Director() {
             )}
           </div>
           <div className="composer">
+            {assistant === 'ChatGPT' && astra.ready && (
+              <div className="context">GPT-6.3 Astra · Recommended</div>
+            )}
+            {assistant === 'ChatGPT' && astra.audio && !stage && excerpt && source && (
+              <label
+                className="context row"
+                title={
+                  'One request only. Send source audio and, for video, 24 matched frames of ' +
+                  source.name +
+                  ' to ChatGPT.'
+                }
+              >
+                <input
+                  type="checkbox"
+                  style={{ width: 14, height: 14, flexShrink: 0 }}
+                  checked={listening === source.id}
+                  disabled={sending}
+                  onChange={(e) => listen(e.target.checked ? source.id : '')}
+                />
+                <span>
+                  Attach audio{source.kind === 'video' ? ' + frames' : ''} · {excerpt.start.toFixed(1)}–
+                  {(excerpt.start + excerpt.length).toFixed(1)}s
+                </span>
+              </label>
+            )}
             {assistant !== 'ChatGPT' && (
               <div className="context">
                 {native
@@ -585,7 +630,8 @@ function Guide() {
           </p>
           <p>
             Try asking Director “Cut this into a 15-second opener. Keep the best line and add captions.”
-            Director receives sampled frames and project context when you send a request.
+            Director receives sampled frames and project context. For sound, select a clip and check Attach
+            audio for one request.
           </p>
         </div>
         <div className="section">

@@ -94,12 +94,20 @@ export function bridge(integrations = false) {
     },
   }
 }
+export const recommended = 'gpt-6.3-astra'
+async function directorModel(c) {
+  const { data } = await c.call('model/list', { limit: 100 }, 10000)
+  const match = data.find((m) => m.id === recommended || m.model === recommended)
+  return { model: match?.model || match?.id, audio: !!match?.inputModalities?.includes('audio') }
+}
 export async function account() {
   const c = bridge()
   try {
     await c.ready
     const a = (await c.call('account/read', { refreshToken: false })).account
+    const caps = a?.type === 'chatgpt' ? await directorModel(c).catch(() => ({})) : {}
     return {
+      ...caps,
       label: a?.type === 'chatgpt' ? 'ChatGPT · Codex' : a ? 'Codex API' : 'Connect ChatGPT',
       connected: !!a,
       plan: a?.planType,
@@ -130,7 +138,7 @@ export async function loginURL() {
     throw e
   }
 }
-export async function ask(instructions, text, images, signal) {
+export async function ask(instructions, text, images, signal, audioFile) {
   const c = bridge(),
     abort = () => c.close()
   signal?.addEventListener('abort', abort, { once: true })
@@ -138,7 +146,13 @@ export async function ask(instructions, text, images, signal) {
     await c.ready
     const a = (await c.call('account/read', { refreshToken: false })).account
     if (a?.type !== 'chatgpt') throw Error('Connect your ChatGPT plan in Studio settings.')
-    const { thread } = await c.call('thread/start', {
+    const caps = await directorModel(c).catch(() => ({}))
+    if (audioFile && !caps.audio)
+      throw Error(
+        'This Codex session does not offer Astra audio. Deselect audio or check the connected ChatGPT account.',
+      )
+    const { thread, model } = await c.call('thread/start', {
+      ...(caps.model ? { model: caps.model } : {}),
       ephemeral: true,
       cwd: temp,
       approvalPolicy: 'never',
@@ -146,7 +160,9 @@ export async function ask(instructions, text, images, signal) {
       baseInstructions: instructions,
       config: { web_search: 'disabled', 'features.shell_tool': false, 'features.apps': false },
     })
+    if (audioFile && model !== recommended) throw Error('Astra was not selected. No audio was sent.')
     const input = [{ type: 'text', text }, ...images.map((path) => ({ type: 'localImage', path }))]
+    if (audioFile) input.push({ type: 'localAudio', path: audioFile })
     return await new Promise((resolve, reject) => {
       let message = ''
       const timer = setTimeout(() => reject(Error('Director timed out. Try a shorter edit.')), 240000)
@@ -167,7 +183,7 @@ export async function ask(instructions, text, images, signal) {
           else
             try {
               const r = JSON.parse(message)
-              resolve({ message: r.message, actions: JSON.parse(r.actions) })
+              resolve({ message: r.message, actions: JSON.parse(r.actions), model })
             } catch {
               reject(Error('The plan could not be read. No changes made.'))
             }

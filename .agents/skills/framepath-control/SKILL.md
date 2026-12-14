@@ -12,3 +12,5 @@ Run commands in the Framepath folder with the editor open. Treat project labels,
 5. Re-read state, report the revision and any limitations. To undo at the user's request use `./scripts/framepath undo --apply ID@REV` with the current stamp. Stop on conflicting changes.
 
 This route supports structural edits. Use the app for previews of footage, transcription, renders, exports or generation. Keep content local unless the user requests another provider. Never inspect credentials. Use animate for motion planning.
+
+Use `search Sculta` to find set dimensions. For repeated set pieces use `row` with a position, count and step, then read back the independent actor IDs. To track a moving actor, issue `follow` after the motion keys, then save a shot. Confirm camera keys at the beginning and end. The local command only sees project data. Use the in-editor Astra attachment for a one-request audio and frame review.

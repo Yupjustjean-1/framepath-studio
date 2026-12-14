@@ -31,6 +31,28 @@ Manual editing and blocking run locally. Director uses your own connected assist
 
 Install dependencies only from sources you trust. Keep the local editor private. Do not expose its ports to the internet or commit your studio folder, credentials or .local directory.
 
+## Direct with Astra and block with Sculta
+
+**Recommended assistant — GPT-6.3 Astra in ChatGPT.** Framepath selects it automatically when the connected Codex session lists it. If unavailable, Director uses your Codex default. Claude Code, Gemini and local MCP control remain available.
+
+1. In **3D Stage → Shots**, choose **Sculta example**, then load **Midnight Arcade** from the board. Play the four-second walk. The example adds a shot without replacing your current scene until you load it. In **Objects**, choose a shape under **Sculta · Set pieces** to add your own.
+2. Try “Track the walker from two meters to the right and four meters in front. Keep the face in the upper third. Save a second shot without changing the timeline.” Ask Director to render and append the shot when ready.
+3. In **Edit**, select a clip with sound. Move the playhead and check **Attach audio + frames**. Try “Listen for the first impact and split there. Add a note describing what changes on screen.” The checkbox applies to one request. It sends up to 12 seconds of source audio, with 24 time-matched images for a video. Source timings account for trims and playback speed. A library source without a matching selected cut starts at zero.
+4. Check the result and undo or use Versions to restore the previous revision. Review paid generation separately.
+
+This integration uses Codex local audio and sampled images, not a continuous video feed. For full-file video understanding, attach the original in a supported [ChatGPT or Codex conversation](https://help.openai.com/en/articles/6825453-chatgpt-release-notes). Availability depends on the account and client.
+
+The stage uses Three.js for the live camera, phone preview, animation and export. Ten original solid meshes are prebuilt with the separate [Sculta 0.4.7 CLI](https://github.com/wrong-nebula/sculta/releases/tag/v0.4.7). The app needs no Sculta install or runtime process. The recipes live in `scripts/bake-sculta.mjs`. To rebuild after editing them, install the upstream CLI separately and run `SCULTA_BIN=/absolute/path/to/sculta node scripts/bake-sculta.mjs`, then run tests and rebuild. Sculta is GPL-3.0. The CLI and upstream source are excluded from this distribution.
+
+Director, MCP and the local command share two camera and set operations. A `row` creates individually editable copies. A `follow` replaces the camera path with keys derived from the named actor’s current motion. Reapply it if you move the actor. Vectors use world meters with Y up. Read the live project and replace example IDs before applying.
+
+```json
+[
+  {"op":"row","actor":{"shape":"arcade","pos":[0,0,0]},"step":[0,0,-4],"count":4},
+  {"op":"follow","id":"walker","offset":[2,1.55,4],"aim":[0,1.1,0],"fov":38}
+]
+```
+
 ## Development
 
 Use `npm run dev` for the development server after installing the tools. Use `npm test` to run the suite. The video build scripts fetch third-party projects under their own licenses. Review `scripts/codecs.sh` and `scripts/whisper.sh` before building or redistributing compiled tools.

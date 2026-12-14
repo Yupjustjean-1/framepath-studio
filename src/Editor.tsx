@@ -374,6 +374,7 @@ export function Timeline() {
     e.preventDefault()
     s.play(false)
     s.select(c.id)
+    if(c.asset)s.choose(c.asset)
     const x = e.clientX,
       y = e.clientY
     const a = s.snap.assets.find((a) => a.id === c.asset)

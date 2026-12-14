@@ -130,7 +130,7 @@ tool(
 )
 tool(
   'edit_project',
-  'Apply one reversible batch. Read studio_guide for the full grammar. Includes cut, split, update, add, captions, sequence, actor, camera, scene, view and generation drafts.',
+  'Apply one reversible batch. Read studio_guide for the full grammar. Includes cut, split, update, add, captions, sequence, actor, row, follow, camera, scene, view and generation drafts.',
   {
     ...stamp,
     label: z.string(),

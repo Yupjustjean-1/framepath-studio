@@ -1,4 +1,18 @@
 import * as T from 'three'
+import solids from './setpieces.json'
+// One shared geometry per piece per stage. The normal stage disposal releases the buffers.
+function solidGeometry(shape: string) {
+  const { pts, indices } = solids[shape as keyof typeof solids]
+  const geo = new T.BufferGeometry()
+  const xyz = new Float32Array(indices.length * 3)
+  for (let i = 0; i < indices.length; i++) {
+    const base = indices[i] * 3
+    for (let k = 0; k < 3; k++) xyz[i * 3 + k] = pts[base + k]
+  }
+  geo.setAttribute('position', new T.BufferAttribute(xyz, 3))
+  geo.computeVertexNormals()
+  return geo
+}
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { transformAt } from '../shared/model'
 import type { Stage, Key, Prop } from './types'
@@ -123,10 +137,15 @@ function pose(g: Parent, mode: string, t: number) {
     arm.rotation.z = sign * (mode === 'reach' ? 0.33 : 0.109)
   }
 }
-function buildActor(a: Prop, textures: Map<string, T.Texture>) {
+function buildActor(a: Prop, textures: Map<string, T.Texture>, kit: Map<string, T.BufferGeometry>) {
   const g = new T.Group(),
     c = a.color
   g.userData.id = a.id
+  if (Object.hasOwn(solids, a.shape)) {
+    if (!kit.has(a.shape)) kit.set(a.shape, solidGeometry(a.shape))
+    mesh(g, kit.get(a.shape)!, c, 0, 0, 0)
+    return g
+  }
   switch (a.shape) {
     case 'astronaut':
     case 'person':
@@ -360,7 +379,8 @@ export function world(s: Stage, quality = 1) {
     ),
   )
   terrain(scene, s)
-  const objects = new Map<string, T.Group>(),
+  const kit = new Map<string, T.BufferGeometry>(),
+    objects = new Map<string, T.Group>(),
     textures = new Map<string, T.Texture>(),
     loaded: Promise<void>[] = []
   for (const a of s.actors) {
@@ -381,7 +401,7 @@ export function world(s: Stage, quality = 1) {
         }),
       )
     }
-    const g = buildActor(a, textures)
+    const g = buildActor(a, textures, kit)
     objects.set(a.id, g)
     scene.add(g)
   }

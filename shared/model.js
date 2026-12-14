@@ -16,6 +16,24 @@ export const Camera = z.object({
   roll: num(-720, 720).default(0),
   ease: z.enum(['linear', 'smooth', 'hold']).default('linear'),
 })
+export const setPieces = {
+  portal: '5×4.4×0.48 circular opening, sill 0.48',
+  doorway: '4×3.4×0.32 walk-through doorway 1.6 wide',
+  loft: '6×3.6×0.23 wall with eight windows',
+  arcade: '6.6×4×0.55 three arched passages centered at x=-2,0,2',
+  parapet: '4×1.05×0.28 open balustrade',
+  bleachers: '4×1.6×3.2 eight steps rising toward -Z',
+  roadcase: '1.55×0.98×0.88 recessed equipment case',
+  plinth: '1.74×1.05×1.74 round display pedestal',
+  skylight: '5×0.2×5 roof with circular opening, elevate above set',
+  tunnel: '4×3.5×4 walk-through tunnel along Z',
+}
+export const setGuide =
+  'Sculta set pieces (width × height × depth, meters, pivot at base center): ' +
+  Object.entries(setPieces)
+    .map(([k, d]) => k + ' ' + d)
+    .join(', ') +
+  '. Use as editable actor shapes. Position the subject in an opening or let a foreground edge frame the shot. Keep paths clear.'
 export const shapes = [
   'person',
   'box',
@@ -34,6 +52,7 @@ export const shapes = [
   'building',
   'astronaut',
   'screen',
+  ...Object.keys(setPieces),
 ]
 export const Actor = z.object({
   id: ident,

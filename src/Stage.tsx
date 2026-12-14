@@ -34,6 +34,7 @@ import {
   round,
   upsert,
   shapes,
+  setPieces,
   clamp,
   uid,
   frameSize,
@@ -43,6 +44,8 @@ import {
 import { world, renderer, readCamera, setCamera, rad } from './world'
 import { renderScene } from './render'
 import type { Key, V3 } from './types'
+import midnight from './midnight.json'
+import { Scene } from '../shared/model'
 import { Rig } from './rig'
 import QRCode from 'qrcode'
 type View = 'Camera' | 'Orbit' | 'Top'
@@ -106,6 +109,7 @@ export function StageLeft() {
     if (texture) a.texture = texture
     if (sh === 'tree') a.color = '#65916e'
     a.pos = [Math.min(3, sc.actors.length) * 0.8, 0, 0]
+    if (sh === 'skylight') a.pos[1] = 3.6
     s.edit('Add ' + sh, (p) => p.scene.actors.push(a))
     s.pick(a.id)
     s.setPanel('Inspector')
@@ -142,9 +146,18 @@ export function StageLeft() {
                 value={shape}
                 onChange={(e) => setShape(e.target.value)}
               >
-                {shapes.map((k) => (
-                  <option key={k}>{k}</option>
-                ))}
+                {shapes
+                  .filter((k) => !Object.hasOwn(setPieces, k))
+                  .map((k) => (
+                    <option key={k}>{k}</option>
+                  ))}
+                <optgroup label="Sculta · Set pieces">
+                  {Object.entries(setPieces).map(([k, d]) => (
+                    <option title={d} value={k} key={k}>
+                      {k}
+                    </option>
+                  ))}
+                </optgroup>
               </select>
               <button className="primary small" onClick={() => insert(shape)}>
                 <Plus /> Add
@@ -231,6 +244,22 @@ export function StageLeft() {
               onClick={() => s.edit('Save shot', (p) => p.shots.push(structuredClone(p.scene)))}
             >
               <Plus /> Save current shot
+            </button>
+            <button
+              className="subtle small"
+              disabled={s.p.shots.length >= 60}
+              title="Add an editable Sculta set and a four-second tracking shot to the board. Click its name to load it."
+              onClick={() => {
+                const example = Scene.parse({
+                  ...midnight,
+                  actors: midnight.actors.map((a) => ({ ...a, id: uid() })),
+                })
+                s.edit('Add Sculta example', (p) => p.shots.push(example))
+                s.toast('Added Midnight Arcade. Click it on the board to load the shot.')
+              }}
+            >
+              {' '}
+              <Plus /> Sculta example
             </button>
             {!!s.p.shots.length &&
               (rendering ? (

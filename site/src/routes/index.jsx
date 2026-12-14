@@ -91,6 +91,10 @@ const faq = [
     'Use an Apple silicon Mac with Google Chrome, Node.js 24 with npm, Python 3 and Apple Command Line Tools. Setup uses Terminal and compiles the video tools on your Mac. This preview doesn’t include a signed installer.',
   ],
   [
+    'Which AI do you recommend?',
+    'We recommend GPT-6.3 Astra in ChatGPT. Framepath selects it when your Codex account offers it. Attach audio to let Director hear up to 12 seconds alongside 24 matched video frames. You can also ask it to build a 3D set, track an actor or cut on a sound.',
+  ],
+  [
     'Do I need to pay for AI?',
     'You can block, animate and edit locally for free. Director and AI generation use your own connected accounts. Providers such as Higgsfield and Kie.ai can charge for generations.',
   ],

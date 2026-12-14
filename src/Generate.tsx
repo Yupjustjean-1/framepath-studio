@@ -116,8 +116,15 @@ export function Connections() {
       <div className="section">
         <h3>Director · ChatGPT</h3>
         <p>
+          <strong>Recommended · GPT-6.3 Astra</strong>{' '}
+          {auth?.model === 'gpt-6.3-astra'
+            ? 'Selected automatically.'
+            : 'Uses your Codex default when Astra is unavailable.'}
+        </p>
+        <p>
           Uses the Codex app’s OAuth session. Director sends your prompt, project details, relevant frames,
-          and available transcript to ChatGPT for each request.
+          and available transcript to ChatGPT for each request. Attach audio sends up to 12 seconds of the
+          selected source with matching video frames for one request.
         </p>
         {auth?.connected && auth.label.includes('ChatGPT') ? (
           <h3 className="lime">
