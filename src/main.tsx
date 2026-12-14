@@ -45,6 +45,7 @@ import '@fontsource/ibm-plex-mono/latin-400.css'
 import './style.css'
 
 import { lazy, Suspense } from 'react'
+const Location = lazy(() => import('./Location'))
 const Motion = lazy(() => import('./Motion'))
 function Top() {
   const s = useStudio()
@@ -158,6 +159,22 @@ function Director() {
   }, [s.request])
   async function submit(prompt = input) {
     if (!prompt.trim() || sending) return
+    const loc = prompt.trim().match(/^\/(location|location-image|location-build)(?:\s+([\s\S]*))?$/i)
+    if (assistant === 'ChatGPT' && loc) {
+      s.setRequest({
+        cmd: 'location',
+        mode:
+          loc[1].toLowerCase() === 'location-image'
+            ? 'stage'
+            : loc[1].toLowerCase() === 'location-build'
+              ? 'photo'
+              : 'brief',
+        prompt: loc[2] || '',
+      })
+      s.setModal('location')
+      write('')
+      return
+    }
     await s.queue.current
     if (assistant !== 'ChatGPT') {
       const { id, rev } = s.stamp()
@@ -240,6 +257,10 @@ function Director() {
       if (result.snapshot) s.accept(result.snapshot)
       if (result.mode && result.mode !== s.mode) s.switchMode(result.mode)
       if (result.seek != null) s.seek(result.seek)
+      if (result.location) {
+        s.setRequest({ cmd: 'location', ...result.location })
+        s.setModal('location')
+      }
       if (result.generate) {
         s.setRequest({ cmd: 'generate', ...result.generate })
         s.switchMode('Generate')
@@ -265,6 +286,12 @@ function Director() {
   }
   const actions = stage
     ? [
+        ...(assistant === 'ChatGPT'
+          ? [
+              [Sparkles, 'Create a location', '/location'],
+              [Camera, 'Stage to location image', '/location-image'],
+            ]
+          : []),
         [
           Box,
           'Block from references',
@@ -637,6 +664,11 @@ function Guide() {
         <div className="section">
           <h3>3 · Direct a shot</h3>
           <p>
+            Use Location studio to turn a brief or a three-quarter image into an editable set. Use 3D → Image
+            to light the set differently without moving your filming camera. Director shortcuts are /location,
+            /location-build and /location-image.
+          </p>
+          <p>
             In 3D Stage, add an image under References. Ask Director “Rebuild this composition and save a wide
             angle and a close-up.” Switch to Orbit to move objects, or Camera to frame a shot. Save camera
             keys at different times. Phone records a handheld take.
@@ -930,6 +962,11 @@ function App({ initial }: { initial: Snapshot }) {
           </div>
         )}
         {s.mode === 'Edit' && <Timeline />}
+        {s.modal === 'location' && (
+          <Suspense fallback={null}>
+            <Location key={s.snap.id} />
+          </Suspense>
+        )}
         {s.modal === 'motion' && (
           <Suspense fallback={null}>
             <Motion />

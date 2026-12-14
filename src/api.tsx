@@ -31,6 +31,7 @@ type Dialog =
   | 'help'
   | 'notes'
   | 'analysis'
+  | 'location'
   | 'motion'
   | null
 export function useController(initial: Snapshot) {

@@ -129,6 +129,14 @@ export function StageLeft() {
           }}
         />
       </div>
+      <button
+        className="subtle"
+        style={{ margin: '10px 14px 0', flexShrink: 0 }}
+        onClick={() => s.setModal('location')}
+      >
+        <Camera />
+        Location studio
+      </button>
       <div className="segment">
         {['Objects', 'Shots'].map((x) => (
           <button key={x} onClick={() => setTab(x)} className={tab === x ? 'on' : ''}>

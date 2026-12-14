@@ -57,6 +57,19 @@ export async function evaluateActions(
       case 'seek':
         ui.seek = Math.max(0, Math.min(Number(op.t) || 0, duration(p)))
         continue
+      case 'location':
+        if (!direct || actions.length !== 1 || !['brief', 'photo', 'stage'].includes(op.mode))
+          throw Error(
+            'Location studio must be opened on its own by Director with mode brief, photo or stage.',
+          )
+        if (op.media && (!p.media.includes(op.media) || asset(op.media).kind !== 'image'))
+          throw Error('Choose a project image.')
+        ui.location = {
+          mode: op.mode,
+          prompt: String(op.prompt || '').slice(0, 1800),
+          media: op.mode === 'photo' ? op.media : undefined,
+        }
+        continue
       case 'generate':
         ui.generate = {
           prompt: String(op.prompt),

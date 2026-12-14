@@ -56,3 +56,13 @@ Director, MCP and the local command share two camera and set operations. A `row`
 ## Development
 
 Use `npm run dev` for the development server after installing the tools. Use `npm test` to run the suite. The video build scripts fetch third-party projects under their own licenses. Review `scripts/codecs.sh` and `scripts/whisper.sh` before building or redistributing compiled tools.
+
+## Location studio
+
+In **3D Stage** or **Generate**, open **Location studio**. Connect ChatGPT in Studio settings. Image creation requires a signed-in Codex session with image generation available and counts against your plan’s image allowance.
+
+- **Brief → 3D** creates an empty three-quarter location image and automatically uses that image to plan the set. Try “A courtyard with three arches on the left, a round window on the right and a limestone bench at sunset.”
+- **Image → 3D** uses a project image or a new import. Choose a three-quarter view showing two sides of the space and a clear floor. ChatGPT estimates depth, lighting and camera position from the visible surfaces. Check the preview for missing objects and guessed dimensions. Pan or widen the shot, then select **Use 3D set**. The original image stays linked. Undo restores the previous stage.
+- **3D → Image** renders a separate guide at the current stage time without the cast or screens. Choose a corner, check the framing and describe the materials or lighting. Generation saves an image to the project. **Link to stage** keeps it as reference. **Use image for 3D** starts another reconstruction. Your filming camera stays in place.
+
+Director can open these views in response to a request or the shortcuts `/location`, `/location-build` and `/location-image` followed by notes. Review before generating. Location studio sends the brief and any chosen reference or rendered guide to ChatGPT. If a reconstruction fails after image creation, reuse the saved image in **Image → 3D**.

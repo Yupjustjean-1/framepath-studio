@@ -477,6 +477,10 @@ export function Generate() {
         </div>
         <div className="scroll">
           <div className="pad stack">
+            <button className="subtle" disabled={!!busy} onClick={() => s.setModal('location')}>
+              <Box />
+              Location studio
+            </button>
             <h4>From the 3D stage</h4>
             <b>
               {s.p.scene.name} · {s.p.scene.duration.toFixed(1)}s

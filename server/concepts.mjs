@@ -1,9 +1,11 @@
 // Generate a constrained 3D scene. No timeline commands or paid provider calls are available here.
 import fs from 'node:fs'
+import path from 'node:path'
+import { validateLocation } from '../shared/location.js'
 import { z } from 'zod'
 import { ask } from './codex.mjs'
-import { asset, commit, state, guard } from './storage.mjs'
-import { contactSheet } from './media.mjs'
+import { asset, commit, state, guard, mediaPath, temp } from './storage.mjs'
+import { contactSheet, transcode } from './media.mjs'
 import { Scene, shapes, setGuide, uid, newProject } from '../shared/model.js'
 
 const spec = z.object({
@@ -44,6 +46,7 @@ export function sceneFromPlan(actions, doc, draft) {
     if (list.some((k, i) => k.t > duration + 0.0001 || (i > 0 && k.t === list[i - 1].t)))
       throw Error('Keys need unique times within the requested duration')
   }
+  if (draft.location) validateLocation(scene)
   return scene
 }
 export async function design(draft, doc, signal) {
@@ -55,7 +58,24 @@ export async function design(draft, doc, signal) {
       const a = asset(id)
       if (a.kind === 'audio') throw Error('Use an image or video reference for a 3D concept.')
       inputs.push({ id, kind: a.kind, seconds: a.duration })
-      images.push(await contactSheet(a))
+      if (draft.location) {
+        const file = path.join(temp, uid() + '.jpg')
+        images.push(file)
+        await transcode(
+          [
+            '-i',
+            mediaPath(a),
+            '-frames:v',
+            '1',
+            '-vf',
+            "scale='min(1440,iw)':'min(1440,ih)':force_original_aspect_ratio=decrease",
+            '-q:v',
+            '2',
+            file,
+          ],
+          { signal },
+        )
+      } else images.push(await contactSheet(a))
     }
     const keys = doc.scene.keys
     const sample = keys.filter((k, i) => i % Math.ceil(keys.length / 20) === 0 || i === keys.length - 1)
@@ -72,7 +92,10 @@ export async function design(draft, doc, signal) {
       shapes.join(', ') +
       '. ' +
       setGuide +
-      '. Actors: {shape,name,color,pos:[x,y,z],rotation:[degreesX,degreesY,degreesZ],scale:[1,1,1],pose:"stand",keys:[{t,pos,rotation}]}. People face +Z and stand 1.9m tall. Actor positions are at their base. Empty keys for stationary actors, otherwise provide start and end. Poses: stand,walk,run,sit,reach. No flat backdrop. Compose in depth with foreground details, lead subject and background. Use 5 to 25 well-placed objects unless otherwise requested. Camera keys: [{t,pos:[x,y,z],target:[x,y,z],fov:40,roll:0,ease:"smooth"}]. Vertical FOV. Include a strong opening composition at t=0. For motion plan a camera path with a final key at the requested duration. All key times must be unique within each track and inside the requested duration. For a fixedCamera layout, position the actors to match that supplied path and omit camera keys.'
+      '. Actors: {shape,name,color,pos:[x,y,z],rotation:[degreesX,degreesY,degreesZ],scale:[1,1,1],pose:"stand",keys:[{t,pos,rotation}]}. People face +Z and stand 1.9m tall. Actor positions are at their base. Empty keys for stationary actors, otherwise provide start and end. Poses: stand,walk,run,sit,reach. No flat backdrop. Compose in depth with foreground details, lead subject and background. Use 5 to 25 well-placed objects unless otherwise requested. Camera keys: [{t,pos:[x,y,z],target:[x,y,z],fov:40,roll:0,ease:"smooth"}]. Vertical FOV. Include a strong opening composition at t=0. For motion plan a camera path with a final key at the requested duration. All key times must be unique within each track and inside the requested duration. For a fixedCamera layout, position the actors to match that supplied path and omit camera keys.' +
+      (draft.location
+        ? ' LOCATION RECONSTRUCTION overrides generic staging. Match the attached photo, its palette, horizon, vanishing lines, lighting direction, negative space and object sizes. Build an empty navigable set, no cast, astronaut, screen, texture, hidden actors or animation. Set blank. Leave performance space centered near world origin, two adjoining faces along world X and Z axes. Use 10 to 35 named static pieces including trim, furniture and background seen through openings. Use architectural pieces where applicable. Never block their openings with a wall. Box is a 1m cube, wall is 4x3x0.16, plane is 6x6 horizontal. All actor keys empty. One eye-level three-quarter camera at t=0 only, roll=0, angle 30 to 60 degrees from Z in XZ plane, looking diagonally into the set. Keep camera outside geometry. For camera at +X,+Z a wall at -X appears left, wall at -Z appears right. Choose correct corner. Keep adjacent walls touching.'
+        : '')
     let retry = ''
     for (let i = 0; i < 2; i++) {
       const r = await ask(instructions, JSON.stringify(spec) + retry, images, signal)
