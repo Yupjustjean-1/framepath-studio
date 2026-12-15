@@ -1,0 +1,52 @@
+[
+  {
+    "name": "reelforge",
+    "repository": "gongnyang/reelforge",
+    "sha": "740bf70dc1f068734e054e922c0a602e50f69ebd"
+  },
+  {
+    "name": "tegaki",
+    "repository": "gkurt/tegaki",
+    "sha": "bf18556996d9683326e8f2130bd50e7632e9f187"
+  },
+  {
+    "name": "animated-svg",
+    "repository": "omkamal/animated-diagrams-skill",
+    "sha": "3de812d90c94baa4f9761684f36c3c322f1fb38c"
+  },
+  {
+    "name": "design-engineering",
+    "repository": "AgentsORG/design-engineering",
+    "sha": "a79af5c5161dfa36a5cf2ab6423528936bc76df3"
+  },
+  {
+    "name": "huashu-design",
+    "repository": "alchaincyf/huashu-design",
+    "sha": "43dc901889c24750a5661fd8defdd98695c57155"
+  },
+  {
+    "name": "student-kit",
+    "repository": "nateherkai/hyperframes-student-kit",
+    "sha": "10511e5af86fc47756ea89803b397422e2d89284"
+  },
+  {
+    "name": "hyperframes-motion-library",
+    "repository": "nutllwhy/hyperframes-motion-library",
+    "sha": "98c40ca18f23d7dc021a5d84308ab10599482cff"
+  },
+  {
+    "name": "saas-motion-kit",
+    "repository": "tugrawork-creator/saas-motion-kit",
+    "sha": "5b7a382d2742087b39c923c5a362341fdce0a8ae"
+  },
+  {
+    "name": "product-launch-motion",
+    "repository": "AbubakrChan/product-launch-motion",
+    "sha": "edbfb105382f21507bad895d8b5f6e0faa67487c"
+  },
+  {
+    "name": "official",
+    "repository": "openai/plugins",
+    "sha": "b81fd9eb0c96f5cfa06cab4479560bdec4c52592"
+  }
+]

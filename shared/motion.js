@@ -1,6 +1,9 @@
+import { drawTitle } from './titles.js'
 import { interpolate, spring } from 'remotion'
 
 export function paint(c, frame, fps, seconds, title, style, color, bpm = 120) {
+  if (style === 'Write-on' || style === 'Launch')
+    return drawTitle(c, style, frame, fps * seconds, title, color)
   const { width: w, height: h } = c.canvas
   if (['Showreel', 'Pulse'].includes(style))
     return motif(c, frame, fps, seconds, title, style, color, bpm, w, h)

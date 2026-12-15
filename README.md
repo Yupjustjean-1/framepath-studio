@@ -66,3 +66,7 @@ In **3D Stage** or **Generate**, open **Location studio**. Connect ChatGPT in St
 - **3D → Image** renders a separate guide at the current stage time without the cast or screens. Choose a corner, check the framing and describe the materials or lighting. Generation saves an image to the project. **Link to stage** keeps it as reference. **Use image for 3D** starts another reconstruction. Your filming camera stays in place.
 
 Director can open these views in response to a request or the shortcuts `/location`, `/location-build` and `/location-image` followed by notes. Review before generating. Location studio sends the brief and any chosen reference or rendered guide to ChatGPT. If a reconstruction fails after image creation, reuse the saved image in **Image → 3D**.
+
+## Motion graphics
+
+Open **Edit → Motion** for seven title styles, 27 editable templates and four visual themes. Director can prepare a chart or explainer from your text and numbers for approval. See the [motion guide and all ten source repositories](docs/motion-packs.md).

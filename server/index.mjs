@@ -191,6 +191,8 @@ import { installDirector } from './director.mjs'
 installDirector(app, send, event, port)
 import { installLocations } from './locations.mjs'
 installLocations(app, attach)
+import { installCards } from './cards.mjs'
+installCards(app, attach)
 import { installControl } from './control.mjs'
 installControl(app, port)
 import { installProviders } from './provider.mjs'

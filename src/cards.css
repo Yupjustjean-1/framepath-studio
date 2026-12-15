@@ -1,0 +1,51 @@
+.fpCards {
+  display: grid;
+  grid-template-columns: minmax(0, 1.95fr) minmax(200px, 1fr);
+  gap: 20px;
+}
+.fpCardStage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16/9;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #0d0d0d;
+}
+.fpCardStage iframe {
+  position: absolute;
+  inset: 0;
+  width: 1920px;
+  height: 1080px;
+  transform-origin: top left;
+  border: 0;
+  pointer-events: none;
+}
+.fpCardFields {
+  overflow: auto;
+  max-height: 454px;
+  padding-right: 8px;
+}
+.fpCardFields label {
+  display: grid;
+  gap: 5px;
+  color: #bfc3ce;
+  font-size: 12px;
+}
+.fpCardFields input {
+  width: 100%;
+  color: var(--ink);
+}
+.fpCards select {
+  min-width: 0;
+}
+.fpCards + p[role='alert'] {
+  color: #ffad98;
+}
+@media (max-width: 760px) {
+  .fpCards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .fpCardFields {
+    max-height: 200px;
+  }
+}

@@ -30,7 +30,7 @@ test('HappyWan maps ordered references and defaults to 480p', () => {
   assert.match(p, /7.2–12s/)
 })
 test('Motion cards render deterministically on the same frame after a seek', () => {
-  for (const style of ['Undertow', 'Reveal', 'Punch', 'Showreel', 'Pulse']) {
+  for (const style of ['Undertow', 'Reveal', 'Punch', 'Showreel', 'Pulse', 'Write-on', 'Launch']) {
     const canvas = createCanvas(360, 640)
     const frame = (i) => {
       paint(canvas.getContext('2d'), i, 24, 3, 'The Tide Above', style, '#d0fc78')

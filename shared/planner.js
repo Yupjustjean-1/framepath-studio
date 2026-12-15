@@ -1,3 +1,4 @@
+import { motionDraft } from './cards.js'
 import {
   validate,
   Clip,
@@ -56,6 +57,11 @@ export async function evaluateActions(
         continue
       case 'seek':
         ui.seek = Math.max(0, Math.min(Number(op.t) || 0, duration(p)))
+        continue
+      case 'motion':
+        if (!direct || actions.length !== 1)
+          throw Error('Open the motion preview on its own through Director.')
+        ui.motion = motionDraft(op)
         continue
       case 'location':
         if (!direct || actions.length !== 1 || !['brief', 'photo', 'stage'].includes(op.mode))

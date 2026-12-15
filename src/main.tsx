@@ -257,6 +257,10 @@ function Director() {
       if (result.snapshot) s.accept(result.snapshot)
       if (result.mode && result.mode !== s.mode) s.switchMode(result.mode)
       if (result.seek != null) s.seek(result.seek)
+      if (result.motion) {
+        s.setRequest({ cmd: 'card', ...result.motion })
+        s.setModal('motion')
+      }
       if (result.location) {
         s.setRequest({ cmd: 'location', ...result.location })
         s.setModal('location')
@@ -310,6 +314,15 @@ function Director() {
           'Make a rough cut',
           'Review my footage and build a strong rough cut. Choose the best moments and tighten pacing.',
         ],
+        ...(assistant === 'ChatGPT'
+          ? [
+              [
+                Sparkles,
+                'Create a motion graphic',
+                'Prepare an editable three-step motion graphic that explains the project. Only use details available in the project.',
+              ],
+            ]
+          : []),
         [AudioWaveform, 'Remove pauses', 'Remove long pauses from the dialogue.'],
         [
           ScanLine,

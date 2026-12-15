@@ -4,7 +4,18 @@ import { useStudio } from './api'
 import { frameSize } from '../shared/model'
 import { paint } from '../shared/motion'
 import { encodeFrames } from './render'
+import Cards from './Cards'
+import { cards } from '../shared/cards'
 export default function Motion() {
+  const s = useStudio()
+  const [seed] = useState(s.request?.cmd === 'card' ? s.request : null)
+  const [library, open] = useState(!!seed)
+  useEffect(() => {
+    if (seed) s.setRequest(null)
+  }, [])
+  return library ? <Cards seed={seed} back={() => open(false)} /> : <Titles library={() => open(true)} />
+}
+function Titles({ library }: { library: () => void }) {
   const s = useStudio(),
     { ratio, fps } = s.p
   const [text, title] = useState(s.p.name.slice(0, 50)),
@@ -72,6 +83,12 @@ export default function Motion() {
       }}
     >
       <div style={{ display: 'grid', gap: 15 }}>
+        <div className="segment" style={{ margin: 0 }}>
+          <button className="on">Titles</button>
+          <button disabled={busy >= 0} onClick={library}>
+            Template library · {cards.length}
+          </button>
+        </div>
         <canvas
           ref={ref}
           width={w}
@@ -114,14 +131,14 @@ export default function Motion() {
           )}
         </div>
         <div className="row" style={{ flexWrap: 'wrap' }}>
-          {['Undertow', 'Punch', 'Reveal', 'Showreel', 'Pulse'].map((name, i) => (
+          {['Undertow', 'Punch', 'Reveal', 'Showreel', 'Pulse', 'Write-on', 'Launch'].map((name, i) => (
             <button
               key={name}
               className={style === name ? 'primary' : 'subtle'}
               aria-pressed={style === name}
               onClick={() => {
                 set(name)
-                tint(['#40c6c5', '#d0fc78', '#ff663a', '#cdff48', '#ff9762'][i])
+                tint(['#40c6c5', '#d0fc78', '#ff663a', '#cdff48', '#ff9762', '#fff5c5', '#b8fa69'][i])
               }}
               disabled={busy >= 0}
             >
