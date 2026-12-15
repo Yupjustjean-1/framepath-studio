@@ -1,4 +1,4 @@
-import { useRef, useState, useEffect, useLayoutEffect } from 'react'
+import { useRef, useState, useEffect, useLayoutEffect, useMemo } from 'react'
 import {
   FolderOpen,
   Plus,
@@ -33,6 +33,8 @@ import { duration, clamp, round, end, frameSize, removeRange } from '../shared/m
 import type { Media, Cut, Doc } from './types'
 import { Button, Thumb, Wave, Transport, Field, Range, Color, Import, ratios } from './ui'
 import { api, useStudio, short, fmt } from './api'
+import type { PlaybackClock } from './api'
+import { playbackRuns, shouldSeek } from '../shared/playback'
 export function Bin() {
   const s = useStudio(),
     [q, query] = useState(''),
@@ -159,6 +161,9 @@ function Player({
   playing,
   muted,
   hide,
+  clock,
+  onBlocked,
+  bus,
 }: {
   a: Media
   c: Cut
@@ -166,7 +171,13 @@ function Player({
   playing: boolean
   muted: boolean
   hide: boolean
+  bus?: AudioContext | null
+  clock?: PlaybackClock
+  onBlocked?: (message: string) => void
 }) {
+  const output = useRef<MediaElementAudioSourceNode | null>(null)
+  const started = useRef(0)
+  const previous = useRef<Cut | null>(null)
   const ref = useRef<HTMLVideoElement>(null),
     local = time - c.at
   const live = local >= -0.00001 && local < c.length
@@ -196,15 +207,61 @@ function Player({
   useLayoutEffect(() => {
     const v = ref.current
     if (!v) return
-    v.muted = muted || !a.audio || c.volume === 0
-    v.volume = clamp(c.volume * fade, 0, 1)
-    v.playbackRate = c.speed
+    return () => {
+      v.pause()
+    }
+  }, [a.src])
+  // All cuts share one audio device. Keep the source node bound to the
+  // element across pause/resume, and detach it when the decoder retires.
+  useLayoutEffect(() => {
+    const v = ref.current
+    if (!bus || !v || !a.audio) return
+    try {
+      const source = (output.current ||= bus.createMediaElementSource(v))
+      source.connect(bus.destination)
+      return () => source.disconnect()
+    } catch {
+      onBlocked?.('Fast audio unavailable. Select A/V sync in Program and press Play.')
+    }
+  }, [bus, a.audio, a.src])
+  useLayoutEffect(() => {
+    const video = ref.current
+    if (!clock || !video) return
+    clock.current = { video, clip: c }
+    return () => {
+      if (clock.current?.video === video) clock.current = null
+    }
+  }, [clock, c, a.src])
+  useLayoutEffect(() => {
+    const v = ref.current
+    if (!v) return
+    const silent = muted || !a.audio || c.volume === 0
+    const volume = clamp(c.volume * fade, 0, 1)
+    if (v.muted !== silent) v.muted = silent
+    if (v.volume !== volume) v.volume = volume
+    if (v.playbackRate !== c.speed) v.playbackRate = c.speed
     const target = Math.min(a.duration, c.in + Math.max(0, local) * c.speed)
-    if (Math.abs(v.currentTime - target) > (playing && live ? 0.105 : 0.008)) v.currentTime = target
-    if (playing && live) {
-      if (v.paused) v.play().catch(() => {})
-    } else v.pause()
-  }, [time, c, a, playing, muted, live])
+    const run = playing && live
+    if (!run && !v.paused) v.pause()
+    const now = performance.now()
+    const last = previous.current
+    previous.current = c
+    // Reposition once when an edit retimes the current clip. Crossing a
+    // continuous split is a different clip ID and needs no seek.
+    const retimed = last?.id === c.id && (last.in !== c.in || last.at !== c.at || last.speed !== c.speed)
+    const starting = run && v.paused && (!v.ended || retimed)
+    if (shouldSeek(v, target, c.speed, run && !starting && !retimed, !!clock, started.current, now)) {
+      v.currentTime = target
+      started.current = now
+    }
+    if (starting) {
+      started.current = now
+      v.play().catch((e) => {
+        if (e.name !== 'AbortError' && v.isConnected && v.paused)
+          onBlocked?.('Playback could not start. ' + e.message)
+      })
+    }
+  }, [time, c, a, playing, muted, live, clock])
   return a.kind === 'image' ? (
     <img style={styles} src={a.src} />
   ) : (
@@ -216,27 +273,47 @@ export function MonitorView({
   time,
   playing,
   assets,
+  clock,
+  onBlocked,
+  bus,
 }: {
   doc: Doc
   time: number
   playing: boolean
   assets: Media[]
+  bus?: AudioContext | null
+  clock?: PlaybackClock
+  onBlocked?: (message: string) => void
 }) {
   const len = duration(doc),
     at = Math.min(time, Math.max(0, len - 0.5 / doc.fps))
   const [w, h] = frameSize(doc.ratio)
   const layers = ['V1', 'V2', 'T1', 'A1', 'A2']
+  const keys = useMemo(() => playbackRuns(doc.clips), [doc.clips])
+  const byId = useMemo(() => new Map(assets.map((a) => [a.id, a])), [assets])
+  const visible = new Map<string, Cut>()
+  for (const c of doc.clips) {
+    if (c.at > at + 0.65 || end(c) <= at) continue
+    const key = keys.get(c.id)
+    if (!visible.has(key) || visible.get(key)!.at > c.at) visible.set(key, c)
+  }
+  const active = Array.from(visible.values())
+  const leader = layers
+    .map((track) =>
+      active.find((c) => c.track === track && c.at <= at && c.asset && byId.get(c.asset)?.kind !== 'image'),
+    )
+    .find(Boolean)
   return (
     <div
       className="frame"
       style={{ aspectRatio: w + '/' + h, width: 'min(100cqw, ' + (w / h) * 100 + 'cqh)' }}
     >
       {layers.flatMap((track) =>
-        doc.clips
-          .filter((c) => c.track === track && c.at <= at + 0.65 && end(c) > at)
+        active
+          .filter((c) => c.track === track)
           .map((c) => {
             const hide = doc.hidden.includes(track) || track.startsWith('A'),
-              a = assets.find((x) => x.id === c.asset)
+              a = c.asset ? byId.get(c.asset) : undefined
             if (track === 'T1') {
               const k = at - c.at,
                 fade = Math.min(1, c.fadeIn ? k / c.fadeIn : 1, c.fadeOut ? (c.length - k) / c.fadeOut : 1)
@@ -268,7 +345,10 @@ export function MonitorView({
             }
             return a ? (
               <Player
-                key={c.id}
+                key={keys.get(c.id) + '/' + a.id}
+                clock={c === leader ? clock : undefined}
+                bus={bus}
+                onBlocked={onBlocked}
                 a={a}
                 c={c}
                 time={at}
@@ -293,6 +373,19 @@ export function MonitorPanel() {
         </h3>
         <div className="row">
           <select
+            aria-label="Playback mode"
+            value={s.fastPreview ? 'fast' : 'sync'}
+            title={
+              s.fastPreview
+                ? 'Immediate picture response. Use A/V sync to check dialogue on delayed audio devices.'
+                : 'Browser compensates for audio device delay. Fast preview starts cuts sooner.'
+            }
+            onChange={(e) => s.previewMode(e.target.value === 'fast')}
+          >
+            <option value="fast">Fast preview</option>
+            <option value="sync">A/V sync</option>
+          </select>
+          <select
             aria-label="Canvas aspect ratio"
             value={s.p.ratio}
             onChange={(e) => s.edit('Change aspect ratio', (d) => (d.ratio = e.target.value as any))}
@@ -306,7 +399,19 @@ export function MonitorPanel() {
       </div>
       <div className="viewer">
         {s.p.clips.length ? (
-          <MonitorView doc={s.p} assets={s.snap.assets} time={s.t} playing={s.playing} />
+          <MonitorView
+            key={s.fastPreview ? 'fast' : 'sync'}
+            bus={s.bus}
+            doc={s.p}
+            assets={s.snap.assets}
+            time={s.t}
+            playing={s.playing}
+            clock={s.playbackClock}
+            onBlocked={(message) => {
+              s.play(false)
+              s.toast(message)
+            }}
+          />
         ) : (
           <div className="empty">
             <Film />
@@ -374,7 +479,7 @@ export function Timeline() {
     e.preventDefault()
     s.play(false)
     s.select(c.id)
-    if(c.asset)s.choose(c.asset)
+    if (c.asset) s.choose(c.asset)
     const x = e.clientX,
       y = e.clientY
     const a = s.snap.assets.find((a) => a.id === c.asset)

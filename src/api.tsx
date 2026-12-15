@@ -1,6 +1,8 @@
 import { createContext, useContext, useState, useRef, useEffect, useCallback } from 'react'
 import type { Cut, Media, Edit, Snapshot } from './types'
 import { duration, makeClip, uid, Clip, end, round, split, clamp, removeRange } from '../shared/model'
+import { playbackTime } from '../shared/playback'
+export type PlaybackClock = { current: { video: HTMLVideoElement; clip: Cut } | null }
 export const fmt = (sec: number, fps = 24) => {
   const n = Math.round(Math.max(0, sec) * fps)
   return [Math.floor(n / (3600 * fps)), Math.floor(n / (60 * fps)) % 60, Math.floor(n / fps) % 60, n % fps]
@@ -54,6 +56,43 @@ export function useController(initial: Snapshot) {
     [actor, pick] = useState(initial.doc.scene.actors[0]?.id || '')
   const [refs, setRefs] = useState<string[]>([]),
     [request, setRequest] = useState<any>(null)
+  const playbackClock: PlaybackClock = useRef(null)
+  const [fastPreview, setFastPreview] = useState(() => localStorage.getItem('framepath.preview') !== 'sync')
+  const [bus, setBus] = useState<AudioContext | null>(null)
+  useEffect(
+    () => () => {
+      if (bus && bus.state !== 'closed') void bus.close()
+    },
+    [bus],
+  )
+  useEffect(() => {
+    if (!bus || playing) return
+    const timer = setTimeout(() => {
+      if (bus.state === 'running') void bus.suspend()
+    }, 12000)
+    return () => clearTimeout(timer)
+  }, [bus, playing])
+  function previewMode(fast: boolean) {
+    play(false)
+    setBus(null)
+    setFastPreview(fast)
+    localStorage.setItem('framepath.preview', fast ? 'fast' : 'sync')
+  }
+  function unlockAudio() {
+    if (!fastPreview || !window.AudioContext) return
+    const fallback = () => {
+      setBus(null)
+      setFastPreview(false)
+      toast('Using synced playback because the fast audio output is unavailable.')
+    }
+    try {
+      const audio = bus || new AudioContext({ latencyHint: 'interactive' })
+      if (!bus) setBus(audio)
+      if (audio.state !== 'running') audio.resume().catch(fallback)
+    } catch {
+      fallback()
+    }
+  }
   const queue = useRef(Promise.resolve()),
     pending = useRef(0)
   const p = snap.doc,
@@ -270,7 +309,11 @@ export function useController(initial: Snapshot) {
       setStagePlay((x) => !x)
     }
     if (mode === 'Edit' && duration(p)) {
-      if (t >= duration(p)) setT(0)
+      if (playing) setT(Math.min(duration(p), playbackTime(playbackClock.current, t, 0)))
+      else {
+        unlockAudio()
+        if (t >= duration(p)) setT(0)
+      }
       play((x) => !x)
     }
   }
@@ -278,11 +321,27 @@ export function useController(initial: Snapshot) {
     if (!playing && !stagePlay) return
     let id = 0
     const start = performance.now(),
-      a = stagePlay ? st : t,
       len = stagePlay ? p.scene.duration : duration(p)
+    let previous = start,
+      cursor = t,
+      painted = t
     function tick(now: number) {
-      const sec = Math.min(len, a + (now - start) / 1000)
-      ;(stagePlay ? setSt : setT)(sec)
+      const sec = stagePlay
+        ? Math.min(len, st + Math.max(0, now - start) / 1000)
+        : Math.min(len, playbackTime(playbackClock.current, cursor, (now - previous) / 1000))
+      previous = now
+      cursor = sec
+      // Video is composited by the browser. Update React at project cadence
+      // and at every cut, including cuts between exact frame boundaries.
+      if (stagePlay) setSt(sec)
+      else if (
+        sec >= len ||
+        Math.floor(sec * p.fps) !== Math.floor(painted * p.fps) ||
+        (playbackClock.current && sec >= end(playbackClock.current.clip))
+      ) {
+        painted = sec
+        setT(sec)
+      }
       if (sec >= len) {
         play(false)
         setStagePlay(false)
@@ -301,7 +360,13 @@ export function useController(initial: Snapshot) {
         setModal(null)
         return
       }
-      if (modal || /INPUT|TEXTAREA|SELECT/.test((e.target as HTMLElement).tagName) || e.altKey) return
+      const el = e.target as HTMLElement
+      if (!modal && e.code === 'Space' && !e.altKey && el.matches('input.scrub')) {
+        e.preventDefault()
+        if (!e.repeat) toggle()
+        return
+      }
+      if (modal || /INPUT|TEXTAREA|SELECT/.test(el.tagName) || el.isContentEditable || e.altKey) return
       if (e.metaKey || e.ctrlKey) {
         if (e.key.toLowerCase() === 'z') {
           e.preventDefault()
@@ -315,7 +380,7 @@ export function useController(initial: Snapshot) {
       }
       if (e.code === 'Space') {
         e.preventDefault()
-        toggle()
+        if (!e.repeat) toggle()
       }
       if (mode === 'Edit') {
         if (e.key.toLowerCase() === 's') cutAt()
@@ -360,6 +425,10 @@ export function useController(initial: Snapshot) {
     t,
     setT,
     playing,
+    playbackClock,
+    bus,
+    fastPreview,
+    previewMode,
     play,
     seek,
     toggle,

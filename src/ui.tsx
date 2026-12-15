@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react'
+import { memo, useState, useEffect, useRef } from 'react'
 import {
   Upload,
   Music2,
@@ -159,7 +159,15 @@ export function Thumb({ a }: { a: Media }) {
     <img draggable={false} src={a.thumb} alt="" />
   )
 }
-export function Wave({ a, start = 0, length = 1 }: { a: Media; start?: number; length?: number }) {
+export const Wave = memo(function Wave({
+  a,
+  start = 0,
+  length = 1,
+}: {
+  a: Media
+  start?: number
+  length?: number
+}) {
   const bins = a.wave,
     offset = Math.floor(start * bins.length),
     w = Math.ceil(length * bins.length)
@@ -175,7 +183,7 @@ export function Wave({ a, start = 0, length = 1 }: { a: Media; start?: number; l
       />
     </svg>
   )
-}
+})
 export function Transport({ stage = false, fullscreen }: any) {
   const { p, st, t, setSt, seek, playing, stagePlay, setStagePlay, toggle } = useStudio()
   const at = stage ? st : t,
